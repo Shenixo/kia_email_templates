@@ -1,0 +1,42 @@
+const VARIANTS = {
+  "new-member": {
+    icon: "👤",
+    iconBg: "rgba(200,90,26,0.12)",
+    title: "New Member Joined",
+    subtitle: "A new user has signed up and begun onboarding.",
+    ctaLabel: "View Profile in Admin →",
+    ctaBg: "#C85A1A",
+  },
+  "new-connection": {
+    icon: "💚",
+    iconBg: "rgba(46,204,113,0.12)",
+    title: "New Connection Formed",
+    subtitle: "Two members have mutually green-lighted each other.",
+    ctaLabel: "View Connection →",
+    ctaBg: "#1a9e5a",
+  },
+  "profile-submitted": {
+    icon: "📋",
+    iconBg: "rgba(14,158,152,0.12)",
+    title: "Profile Submitted for Review",
+    subtitle: "A member has completed onboarding and submitted their profile.",
+    ctaLabel: "Review Profile →",
+    ctaBg: "#0E9E98",
+  },
+  "profile-approved": {
+    icon: "✅",
+    iconBg: "rgba(46,204,113,0.08)",
+    title: "Profile Approved",
+    subtitle: "A member's profile has been approved and is now live.",
+    ctaLabel: "View Profile →",
+    ctaBg: "#1a9e5a",
+  },
+  "match-suggestion": {
+    icon: "💡",
+    iconBg: "rgba(232,196,74,0.12)",
+    title: "New Match Suggestion",
+    subtitle: "A matchmaker has suggested a potential match.",
+    ctaLabel: "View Match →",
+    ctaBg: "#b8860b",
+  },
+};

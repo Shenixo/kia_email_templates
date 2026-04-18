@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KIA Email Previewer</title>
+  <script src="node_modules/handlebars/dist/handlebars.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0a; font-family: sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }
+    h1 { color: rgba(255,255,255,0.6); font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 32px; }
+    .tab { padding: 8px 18px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: rgba(255,255,255,0.45); font-size: 12px; cursor: pointer; transition: all 0.2s; }
+    .tab:hover { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.7); }
+    .tab.active { border-color: #0E9E98; background: rgba(14,158,152,0.12); color: #0E9E98; }
+    #preview iframe { width: 500px; height: 850px; border: none; border-radius: 20px; }
+    .error { color: #e07040; font-size: 13px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <h1>KIA · Email Previewer</h1>
+
+  <div class="tabs">
+    <button class="tab" onclick="preview('new-member', this)">New Member</button>
+    <button class="tab" onclick="preview('new-connection', this)">New Connection</button>
+    <button class="tab" onclick="preview('profile-submitted', this)">Profile Submitted</button>
+    <button class="tab" onclick="preview('profile-approved', this)">Profile Approved</button>
+    <button class="tab" onclick="preview('match-suggestion', this)">Match Suggestion</button>
+  </div>
+
+  <div id="preview"></div>
+
+  <script src="emails/variants/index.js"></script>
+  <script src="emails/renderEmail.js"></script>
+
+  <script>
+    const SAMPLE_DATA = {
+      "new-member": {
+        member: { name: "Adaeze Okafor", code: "5108", location: "Lagos, Nigeria", status: "Onboarding", avatarUrl: "", badgeBg: "rgba(200,90,26,0.15)", badgeColor: "#E07040" },
+        details: [{ label: "Joined", value: "Apr 17, 2026 · 9:41 AM" }, { label: "Gender", value: "Female" }, { label: "Contact Pref", value: "Telegram" }, { label: "Referral Source", value: "Instagram" }],
+        bodyText: "They have started the onboarding process and their profile is not yet submitted for review.",
+        infoBox: "No action needed yet — you will be notified once they submit their profile for vetting.",
+        ctaHref: "https://admin.sunjokia.com/members/5108",
+      },
+      "new-connection": {
+        mutual: { member1: { name: "Adaeze O.", avatarUrl: "" }, member2: { name: "Hassan A.", avatarUrl: "" } },
+        details: [{ label: "Connected", value: "Apr 17, 2026 · 11:22 AM" }, { label: "Stage", value: "Discovery Chat" }, { label: "Matchmaker", value: "folaharley7" }],
+        bodyText: "Both members have been introduced and can now chat. Monitor their progress in the Signals & Connections section.",
+        ctaHref: "https://admin.sunjokia.com/connections/123",
+      },
+      "profile-submitted": {
+        member: { name: "Adaeze Okafor", code: "5108", location: "Lagos, Nigeria", status: "Pending Review", avatarUrl: "", badgeBg: "rgba(14,158,152,0.15)", badgeColor: "#0E9E98" },
+        details: [{ label: "Submitted", value: "Apr 17, 2026 · 10:00 AM" }, { label: "Gender", value: "Female" }, { label: "Contact Pref", value: "Telegram" }],
+        bodyText: "This profile is ready for your review and vetting.",
+        infoBox: "Once approved, the member will be visible in the Discover section.",
+        ctaHref: "https://admin.sunjokia.com/review/5108",
+      },
+      "profile-approved": {
+        member: { name: "Adaeze Okafor", code: "5108", location: "Lagos, Nigeria", status: "Active", avatarUrl: "", badgeBg: "rgba(46,204,113,0.15)", badgeColor: "#2ecc71" },
+        details: [{ label: "Approved On", value: "Apr 17, 2026 · 2:15 PM" }, { label: "Approved By", value: "folaharley7" }],
+        bodyText: "This member's profile has been approved and is now live on the platform.",
+        ctaHref: "https://admin.sunjokia.com/members/5108",
+      },
+      "match-suggestion": {
+        mutual: { member1: { name: "Adaeze O.", avatarUrl: "" }, member2: { name: "Hassan A.", avatarUrl: "" } },
+        details: [{ label: "Suggested By", value: "folaharley7" }, { label: "Suggested On", value: "Apr 17, 2026 · 3:00 PM" }, { label: "Compatibility", value: "87%" }],
+        bodyText: "A matchmaker has suggested this pairing. Review and approve to introduce them.",
+        infoBox: "Both members will only be notified after you approve this suggestion.",
+        ctaHref: "https://admin.sunjokia.com/matches/88",
+      },
+    };
+
+    async function preview(variant, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      try {
+        const html = await renderEmail(variant, SAMPLE_DATA[variant]);
+        const container = document.getElementById("preview");
+        container.innerHTML = "";
+        const iframe = document.createElement("iframe");
+        iframe.style.cssText = "width:500px;height:850px;border:none;border-radius:20px;";
+        iframe.srcdoc = html;
+        container.appendChild(iframe);
+      } catch (e) {
+        document.getElementById("preview").innerHTML = `<p class="error">Error: ${e.message}</p>`;
+      }
+    }
+
+    window.onload = () => preview("new-member", document.querySelector(".tab"));
+  </script>
+</body>
+</html>

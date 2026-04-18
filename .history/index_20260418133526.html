@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>KIA Email Previewer</title>
+</head>
+<body>
+<script>
+// ============================================================
+//  THIS IS ALL YOU EVER CHANGE
+// ============================================================
+const email = {
+  variant: "new-member", // "new-member" | "new-connection" | "profile-submitted" | "profile-approved" | "match-suggestion"
+
+  // For new-member, profile-submitted, profile-approved:
+  member: {
+    name: "Adaeze Okafor",
+    code: "5108",
+    location: "Lagos, Nigeria",
+    status: "Onboarding",
+    avatarUrl: "",
+  },
+
+  // For new-connection, match-suggestion:
+  // member1: { name: "Adaeze O.", avatarUrl: "" },
+  // member2: { name: "Hassan A.", avatarUrl: "" },
+
+  details: [
+    { label: "Joined",          value: "Apr 17, 2026 · 9:41 AM" },
+    { label: "Gender",          value: "Female" },
+    { label: "Contact Pref",    value: "Telegram" },
+    { label: "Referral Source", value: "Instagram" },
+  ],
+
+  bodyText: "They have started the onboarding process and their profile is not yet submitted for review.",
+  infoBox: "No action needed yet — you will be notified once they submit their profile for vetting.",
+  ctaHref: "https://admin.sunjokia.com/members/5108",
+};
+// ============================================================
+
+
+// ── Variant presets (don't touch) ────────────────────────────
+const VARIANTS = {
+  "new-member":        { icon: "👤", iconBg: "rgba(200,90,26,0.12)",   title: "New Member Joined",            subtitle: "A new user has signed up and begun onboarding.",                      ctaLabel: "View Profile in Admin →", ctaBg: "#C85A1A", badgeBg: "rgba(200,90,26,0.15)",   badgeColor: "#E07040" },
+  "new-connection":    { icon: "💚", iconBg: "rgba(46,204,113,0.12)",  title: "New Connection Formed",        subtitle: "Two members have mutually green-lighted each other.",                  ctaLabel: "View Connection →",       ctaBg: "#1a9e5a", badgeBg: "",                       badgeColor: "" },
+  "profile-submitted": { icon: "📋", iconBg: "rgba(14,158,152,0.12)",  title: "Profile Submitted for Review", subtitle: "A member has completed onboarding and submitted their profile.",       ctaLabel: "Review Profile →",        ctaBg: "#0E9E98", badgeBg: "rgba(14,158,152,0.15)", badgeColor: "#0E9E98" },
+  "profile-approved":  { icon: "✅", iconBg: "rgba(46,204,113,0.08)",  title: "Profile Approved",             subtitle: "A member's profile has been approved and is now live.",               ctaLabel: "View Profile →",          ctaBg: "#1a9e5a", badgeBg: "rgba(46,204,113,0.15)", badgeColor: "#2ecc71" },
+  "match-suggestion":  { icon: "💡", iconBg: "rgba(232,196,74,0.12)",  title: "New Match Suggestion",         subtitle: "A matchmaker has suggested a potential match.",                        ctaLabel: "View Match →",            ctaBg: "#b8860b", badgeBg: "",                       badgeColor: "" },
+};
+
+const v = VARIANTS[email.variant];
+const isMutual = email.variant === "new-connection" || email.variant === "match-suggestion";
+
+function avatarEl(url, size = 46) {
+  return url
+    ? `<img src="${url}" width="${size}" height="${size}" style="border-radius:10px;display:block;" />`
+    : `<div style="width:${size}px;height:${size}px;border-radius:10px;background:#1D3A38;text-align:center;line-height:${size}px;font-size:${Math.round(size*0.43)}px;color:rgba(255,255,255,0.3);">👤</div>`;
+}
+
+const profileCard = email.member ? `
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;margin-bottom:12px;">
+    <tr><td style="padding:14px;">
+      <table cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="vertical-align:top;padding-right:12px;">${avatarEl(email.member.avatarUrl, 46)}</td>
+        <td style="vertical-align:top;">
+          <p style="margin:0 0 2px;font-size:14px;font-weight:600;color:#F2F2F2;">${email.member.name}</p>
+          <p style="margin:0 0 6px;font-size:12px;color:rgba(255,255,255,0.4);">#${email.member.code} · ${email.member.location}</p>
+          <span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:10px;font-weight:500;background:${v.badgeBg};color:${v.badgeColor};">${email.member.status}</span>
+        </td>
+      </tr></table>
+    </td></tr>
+  </table>` : "";
+
+const mutualCard = isMutual ? `
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;margin-bottom:12px;">
+    <tr><td align="center" style="padding:16px 14px;">
+      <p style="margin:0 0 14px;font-size:10px;letter-spacing:1.5px;color:#2ecc71;text-transform:uppercase;">Mutual Green Light</p>
+      <table cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" style="padding:0 10px;">
+          ${avatarEl(email.member1?.avatarUrl, 52)}
+          <p style="margin:6px 0 0;font-size:12px;color:rgba(255,255,255,0.6);">${email.member1?.name || ""}</p>
+        </td>
+        <td align="center" style="padding:0 10px;font-size:22px;color:#2ecc71;vertical-align:middle;">💚</td>
+        <td align="center" style="padding:0 10px;">
+          ${avatarEl(email.member2?.avatarUrl, 52)}
+          <p style="margin:6px 0 0;font-size:12px;color:rgba(255,255,255,0.6);">${email.member2?.name || ""}</p>
+        </td>
+      </tr></table>
+    </td></tr>
+  </table>` : "";
+
+const detailRows = (email.details || []).map((row, i, arr) => `
+  <tr><td style="padding:10px 14px;${i < arr.length - 1 ? "border-bottom:1px solid rgba(255,255,255,0.05);" : ""}">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td style="font-size:12px;color:rgba(255,255,255,0.35);">${row.label}</td>
+      <td align="right" style="font-size:12px;color:#F2F2F2;font-weight:600;">${row.value}</td>
+    </tr></table>
+  </td></tr>`).join("");
+
+const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${v.title}</title></head>
+<body style="margin:0;padding:0;background-color:#0a0a0a;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0a0a0a;padding:32px 16px;">
+  <tr><td align="center">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background-color:#0F1C1B;border-radius:20px;border:1px solid rgba(255,255,255,0.06);overflow:hidden;">
+
+      <!-- HEADER -->
+      <tr><td align="center" style="padding:24px 28px 20px;border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:28px;font-weight:500;margin-bottom:12px;">
+          <span style="color:#e8c84a;">K</span><span style="color:#c0392b;">A</span>
+        </div>
+        <div style="display:inline-block;border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:3px 14px;font-size:10px;letter-spacing:1.5px;color:rgba(255,255,255,0.55);">ADMIN NOTIFICATION</div>
+      </td></tr>
+
+      <!-- BODY -->
+      <tr><td style="padding:28px 28px 20px;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0">
+
+          <tr><td align="center" style="padding-bottom:18px;">
+            <div style="width:52px;height:52px;border-radius:14px;background:${v.iconBg};display:inline-block;text-align:center;line-height:52px;font-size:22px;">${v.icon}</div>
+          </td></tr>
+
+          <tr><td align="center" style="padding-bottom:6px;">
+            <h1 style="margin:0;font-size:20px;font-weight:500;color:#F2F2F2;">${v.title}</h1>
+          </td></tr>
+
+          <tr><td align="center" style="padding-bottom:22px;">
+            <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.4);line-height:1.5;">${v.subtitle}</p>
+          </td></tr>
+
+          <tr><td>${profileCard}${mutualCard}</td></tr>
+
+          ${detailRows.length ? `
+          <tr><td style="padding-bottom:18px;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:12px;overflow:hidden;">
+              ${detailRows}
+            </table>
+          </td></tr>` : ""}
+
+          ${email.bodyText ? `
+          <tr><td style="padding-bottom:14px;">
+            <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.55);line-height:1.65;">${email.bodyText}</p>
+          </td></tr>` : ""}
+
+          ${email.infoBox ? `
+          <tr><td style="padding-bottom:20px;">
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:10px;">
+              <tr><td style="padding:12px 14px;font-size:12px;color:rgba(255,255,255,0.4);line-height:1.5;">ℹ &nbsp;${email.infoBox}</td></tr>
+            </table>
+          </td></tr>` : ""}
+
+          <tr><td>
+            <a href="${email.ctaHref}" style="display:block;width:100%;padding:14px 0;border-radius:12px;text-align:center;font-size:14px;font-weight:600;color:#fff;text-decoration:none;background:${v.ctaBg};box-sizing:border-box;">${v.ctaLabel}</a>
+          </td></tr>
+
+        </table>
+      </td></tr>
+
+      <!-- FOOTER -->
+      <tr><td align="center" style="padding:18px 28px 22px;border-top:1px solid rgba(255,255,255,0.06);">
+        <p style="margin:0 0 8px;font-size:11px;color:rgba(255,255,255,0.25);">SunjoKia EverAfter · Matchmaking Platform</p>
+        <p style="margin:0 0 8px;">
+          <a href="#" style="font-size:11px;color:#0E9E98;text-decoration:none;margin:0 7px;">Unsubscribe</a>
+          <a href="#" style="font-size:11px;color:#0E9E98;text-decoration:none;margin:0 7px;">Privacy Policy</a>
+          <a href="#" style="font-size:11px;color:#0E9E98;text-decoration:none;margin:0 7px;">Help</a>
+        </p>
+        <p style="margin:0;font-size:10px;color:rgba(255,255,255,0.18);">© 2026 SunjoKia EverAfter. All rights reserved.</p>
+      </td></tr>
+
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+
+document.open();
+document.write(html);
+document.close();
+</script>
+</body>
+</html>

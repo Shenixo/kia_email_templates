@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- Load Handlebars from node_modules -->
+  <script src="node_modules/handlebars/dist/handlebars.min.js"></script>
+</head>
+<body>
+
+  <!-- Load your files -->
+  <script src="emails/variants/index.js"></script>
+  <script src="emails/renderEmail.js"></script>
+
+  <script>
+    // Call it like this whenever you need an email
+    renderEmail("new-member", {
+      member: {
+        name: "Adaeze Okafor",
+        code: "5108",
+        location: "Lagos, Nigeria",
+        status: "Onboarding",
+        badgeBg: "rgba(200,90,26,0.15)",
+        badgeColor: "#E07040",
+      },
+      details: [
+        { label: "Joined", value: "Apr 17, 2026 · 9:41 AM" },
+        { label: "Gender", value: "Female" },
+      ],
+      bodyText: "They have started onboarding.",
+      ctaHref: "https://admin.sunjokia.com/members/5108",
+    }).then(html => {
+      // html is the finished email — send it to your backend
+      document.body.innerHTML = html;
+    });
+  </script>
+
+</body>
+</html>

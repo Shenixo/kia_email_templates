@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KIA Email Previewer</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0a; font-family: 'Inter', sans-serif; color: #f2f2f2; min-height: 100vh; }
+
+    /* ── Tabs ── */
+    .tabs-wrap { background: #111; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0 20px; display: flex; overflow-x: auto; position: sticky; top: 0; z-index: 100; }
+    .tab { padding: 13px 14px; font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,0.3); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
+    .tab:hover { color: rgba(255,255,255,0.6); }
+    .tab.active { color: #f2f2f2; border-bottom-color: #0E9E98; }
+
+    /* ── Preview ── */
+    .preview-pane { display: flex; justify-content: center; padding: 48px 20px; min-height: calc(100vh - 44px); }
+
+    /* ════════════════════════
+       EMAIL CARD
+    ════════════════════════ */
+    .email-card {
+      width: 100%;
+      max-width: 460px;
+      background: rgb(15, 26, 24);
+      border-radius: 18px;
+      border: 1px solid rgba(14, 158, 152, 0.149);
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Header */
+    .ec-header { text-align: center; padding: 26px 28px 22px; border-bottom: 1px solid rgba(14, 158, 152, 0.149); }
+    .ec-badge { display: inline-block; border-radius: 20px; padding: 4px 14px; font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; }
+
+    /* Body */
+    .ec-body { padding: 28px 28px 24px; }
+    .ec-icon-wrap { text-align: center; margin-bottom: 18px; }
+    .ec-icon { width: 54px; height: 54px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; }
+    .ec-icon img { width: 32px; height: 32px; object-fit: contain; }
+    .ec-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: #f0f0f0; text-align: center; margin-bottom: 7px; font-weight: 400; line-height: 1.25; }
+    .ec-title-link { font-family: 'DM Serif Display', serif; font-size: 26px; color: #0E9E98; text-align: center; margin-bottom: 7px; font-weight: 400; line-height: 1.25; text-decoration: underline; display: block; }
+    .ec-subtitle { font-size: 13px; color: rgba(255,255,255,0.38); text-align: center; line-height: 1.5; margin-bottom: 22px; }
+
+    /* Body text */
+    .ec-body-text { font-size: 13px; color: rgba(255,255,255,0.5); line-height: 1.65; margin-bottom: 14px; }
+    .ec-body-text strong { color: #f2f2f2; font-weight: 600; }
+
+    /* Simple profile card */
+    .ec-profile { background: #142420; border: 1px solid rgba(14, 158, 152, 0.149); border-radius: 12px; padding: 13px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .ec-avatar { width: 48px; height: 48px; border-radius: 10px; background: #1c3230; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; color: rgba(255,255,255,0.2); overflow: hidden; }
+    .ec-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .ec-member-name { font-size: 14px; font-weight: 600; color: #f2f2f2; margin-bottom: 2px; }
+    .ec-member-meta { font-size: 11px; color: rgba(255,255,255,0.35); margin-bottom: 6px; }
+    .ec-green-light { font-size: 11px; color: #2ecc71; font-weight: 500; }
+
+    /* Detail rows */
+    .ec-details { background: #0E9E9808; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 11px; overflow: hidden; margin-bottom: 16px; }
+    .ec-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.045); font-size: 12px; }
+    .ec-detail-row:last-child { border-bottom: none; }
+    .ec-detail-key { color: rgba(255,255,255,0.32); }
+    .ec-detail-val { color: #f0f0f0; font-weight: 600; }
+    .ec-detail-val.teal  { color: #0E9E98; }
+    .ec-detail-val.amber { color: #E07040; }
+
+    /* Boxes */
+    .ec-info-box { background: rgba(255,255,255,0.04);  border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px; font-size: 12px; color: rgba(255,255,255,0.4);    line-height: 1.6; margin-bottom: 18px; display: flex; gap: 9px; align-items: flex-start; }
+    .ec-warn-box { background: rgba(200,40,40,0.08);    border: 1px solid rgba(200,40,40,0.22);   border-radius: 10px; padding: 12px 14px; font-size: 12px; color: rgba(255,180,160,0.75); line-height: 1.6; margin-bottom: 18px; display: flex; gap: 9px; align-items: flex-start; }
+    .ec-tip-box  { background: rgba(46,204,113,0.06);   border: 1px solid rgba(46,204,113,0.2);   border-radius: 10px; padding: 12px 14px; font-size: 12px; color: rgba(180,255,200,0.65); line-height: 1.6; margin-bottom: 18px; display: flex; gap: 9px; align-items: flex-start; }
+    .ec-flag-box { background: rgba(200,40,40,0.07);    border: 1px solid rgba(200,40,40,0.2);    border-radius: 10px; padding: 12px 14px; font-size: 13px; color: rgba(255,180,160,0.8);  line-height: 1.6; margin-bottom: 18px; }
+    .ec-flag-box strong { color: #f2f2f2; font-weight: 600; }
+
+    /* Profile Restored card */
+    .ec-restored-card { background: rgba(26,158,90,0.12); border: 1px solid rgba(46,204,113,0.28); border-radius: 12px; padding: 20px 16px; text-align: center; margin-bottom: 18px; }
+    .ec-restored-card .ec-rc-emoji { font-size: 26px; margin-bottom: 8px; }
+    .ec-restored-card .ec-rc-title { font-size: 15px; font-weight: 600; color: #2ecc71; margin-bottom: 4px; }
+    .ec-restored-card .ec-rc-desc  { font-size: 12px; color: rgba(180,255,200,0.55); line-height: 1.5; }
+
+    /* ── Team Update quote card ── */
+    .ec-quote-card {
+      background: rgba(14,158,152,0.07);
+      border: 1px solid rgba(14,158,152,0.22);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .ec-quote-card .ec-qc-flag { font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+    .ec-quote-card .ec-qc-text { font-size: 13px; color: rgba(255,255,255,0.65); line-height: 1.6; font-style: italic; }
+
+    /* ── New Application applicant card ── */
+    .ec-applicant-card {
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    /* Cover strip with gradient overlay */
+    .ec-app-cover {
+      position: relative;
+      height: 90px;
+      background: #1a2a28;
+      overflow: hidden;
+    }
+    .ec-app-cover .cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+    /* The key gradient: transparent top → card background bottom */
+    .ec-app-cover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(19,30,29,0)    0%,
+        rgba(19,30,29,0.3) 40%,
+        rgba(19,30,29,0.75) 75%,
+        rgba(19,30,29,0.96) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Avatar floated out of cover */
+    .ec-app-avatar-wrap {
+      position: absolute;
+      bottom: -20px;
+      left: 14px;
+      z-index: 2;
+    }
+    .ec-app-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      border: 2.5px solid #131e1d;
+      background: #1c3230;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .ec-app-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Info section below cover */
+    .ec-app-info {
+      background: rgba(255,255,255,0.025);
+      padding: 26px 14px 14px;
+    }
+    .ec-app-name { font-size: 15px; font-weight: 600; color: #f2f2f2; margin-bottom: 2px; }
+    .ec-app-meta { font-size: 11px; color: rgba(255,255,255,0.32); margin-bottom: 10px; }
+
+    /* Tag pills */
+    .ec-app-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ec-tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
+    .ec-tag-teal  { background: rgba(14,158,152,0.15);  color: #0E9E98;  border: 1px solid rgba(14,158,152,0.3); }
+    .ec-tag-amber { background: rgba(200,130,20,0.15);  color: #c9a227;  border: 1px solid rgba(200,130,20,0.3); }
+    .ec-tag-red   { background: rgba(200,40,40,0.12);   color: #e05050;  border: 1px solid rgba(200,40,40,0.28); }
+    .ec-tag-green { background: rgba(46,204,113,0.1);   color: #2ecc71;  border: 1px solid rgba(46,204,113,0.28); }
+    .ec-tag-muted { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.45); border: 1px solid rgba(255,255,255,0.1); }
+
+    /* Photos section */
+    .ec-photos-label { font-size: 10px; letter-spacing: 1.4px; color: rgba(255,255,255,0.3); text-transform: uppercase; font-weight: 600; margin-bottom: 10px; }
+    .ec-photos-grid { display: grid; gap: 6px; margin-bottom: 16px; }
+    .ec-photos-grid.count-1 { grid-template-columns: 1fr; }
+    .ec-photos-grid.count-2 { grid-template-columns: 1fr 1fr; }
+    .ec-photos-grid.count-3 { grid-template-columns: repeat(3, 1fr); }
+    .ec-photos-grid.count-4 { grid-template-columns: repeat(2, 1fr); }
+    .ec-photos-grid.count-5 { grid-template-columns: repeat(3, 1fr); }
+    .ec-photos-grid.count-6 { grid-template-columns: repeat(3, 1fr); }
+    .ec-photo-cell { border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); }
+    .ec-photo-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* CTA */
+    .ec-cta { display: block; width: 100%; padding: 15px 0; border-radius: 10px; text-align: center; font-size: 14px; font-weight: 600; color: #fff; text-decoration: none; border: none; cursor: pointer; font-family: inherit; margin-bottom: 2px; }
+
+    /* Connection card */
+    .ec-connection-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 18px 14px; text-align: center; margin-bottom: 14px; }
+    .ec-connection-label { font-size: 10px; letter-spacing: 1.4px; color: rgba(255,255,255,0.3); text-transform: uppercase; font-weight: 600; margin-bottom: 16px; }
+    .ec-connection-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .ec-conn-person { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .ec-conn-avatar { width: 64px; height: 64px; border-radius: 12px; background: #1c3230; display: flex; align-items: center; justify-content: center; font-size: 26px; color: rgba(255,255,255,0.2); overflow: hidden; }
+    .ec-conn-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .ec-conn-heart { width: 30px; height: 30px; background: #131e1d; border: 2px solid #0a0a0a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+    .ec-conn-name { font-size: 12px; color: rgba(255,255,255,0.55); }
+
+    /* Steps */
+    .ec-steps-label { font-size: 10px; letter-spacing: 1.4px; color: rgba(255,255,255,0.3); text-transform: uppercase; font-weight: 600; margin-bottom: 12px; }
+    .ec-step { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+    .ec-step-icon { width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,0.06); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; margin-top: 1px; }
+    .ec-step-title { font-size: 13px; font-weight: 600; color: #f0f0f0; margin-bottom: 2px; }
+    .ec-step-desc { font-size: 12px; color: rgba(255,255,255,0.38); line-height: 1.5; }
+    .ec-step-note { font-size: 12px; color: rgba(255,255,255,0.35); line-height: 1.5; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); margin-bottom: 20px; }
+
+    /* OTP */
+    .ec-otp { display: flex; justify-content: center; gap: 8px; margin-bottom: 22px; }
+    .ec-otp-digit { width: 44px; height: 52px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: #f0f0f0; }
+
+    /* Misc */
+    .ec-link    { font-size: 12px; color: #0E9E98; word-break: break-all; margin-bottom: 16px; }
+    .ec-contact { font-size: 12px; color: rgba(255,255,255,0.3); text-align: center; margin-top: 14px; line-height: 1.6; }
+    .ec-contact a { color: #0E9E98; text-decoration: none; }
+    .ec-status  { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+
+    /* Footer */
+    .ec-footer { text-align: center; padding: 16px 28px 20px; border-top: 1px solid rgba(14, 158, 152, 0.149); }
+    .ec-footer-brand { font-size: 11px; color: rgba(255,255,255,0.22); margin-bottom: 8px; }
+    .ec-footer-links { margin-bottom: 8px; }
+    .ec-footer-links a { font-size: 11px; color: #0E9E98; text-decoration: none; margin: 0 7px; }
+    .ec-footer-copy  { font-size: 10px; color: rgba(255,255,255,0.16); }
+  </style>
+</head>
+<body>
+
+<div class="tabs-wrap">
+  <div class="tab active" data-v="new-member"          onclick="sw(this)">👤 New Member</div>
+  <div class="tab"        data-v="new-connection"       onclick="sw(this)">💚 New Connection</div>
+  <div class="tab"        data-v="welcome"              onclick="sw(this)">🎉 Welcome</div>
+  <div class="tab"        data-v="email-verification"   onclick="sw(this)">✉️ Verify Email</div>
+  <div class="tab"        data-v="password-reset"       onclick="sw(this)">🔒 Pwd Reset</div>
+  <div class="tab"        data-v="password-changed"     onclick="sw(this)">🛡 Pwd Changed</div>
+  <div class="tab"        data-v="someone-likes-you"    onclick="sw(this)">💚 Likes You</div>
+  <div class="tab"        data-v="youre-connected"      onclick="sw(this)">🎊 Connected</div>
+  <div class="tab"        data-v="account-flagged"      onclick="sw(this)">🚩 Flagged</div>
+  <div class="tab"        data-v="profile-restored"     onclick="sw(this)">✅ Restored</div>
+  <div class="tab"        data-v="team-update"          onclick="sw(this)">📣 Team Update</div>
+  <div class="tab"        data-v="new-application"      onclick="sw(this)">📋 Application</div>
+</div>
+
+<div class="preview-pane"><div id="out"></div></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  VARIANT CONFIG
+// ═══════════════════════════════════════════════════════════════
+const VARIANTS = {
+
+  "new-member": {
+    type: "admin-single",
+    badge: { label:"ADMIN NOTIFICATION", bg:"rgba(46,204,113,0.1)", color:"#2ecc71", border:"rgba(46,204,113,0.35)" },
+    icon: { emoji:"👤", bg:"#0E9E9818" },
+    title: "New Member Joined",
+    subtitle: "A new user has signed up and begun onboarding.",
+    cta: { label:"View Profile in Admin →", bg:"#C85A1A" },
+    status: { bg:"#C85A1A18", color:"#C85A1A" },
+  },
+
+  "new-connection": {
+    type: "admin-mutual",
+    badge: { label:"ADMIN NOTIFICATION", bg:"#0E9E9818", color:"#0E9E98", border:"rgba(46,204,113,0.35)" },
+    icon: { emoji:"💚", bg:"rgba(46,204,113,0.12)" },
+    title: "New Connection Formed",
+    subtitle: "Two members have mutually green-lighted each other.",
+    cta: { label:"View Connection →", bg:"#1a9e5a" },
+  },
+
+  "welcome": {
+    type: "welcome",
+    badge: { label:"WELCOME", bg:"#0E9E9818", color:"#E07040", border:"rgba(200,90,26,0.35)" },
+    icon: { emoji:"❤️", bg:"rgba(200,90,26,0.12)" },
+    title: "Welcome to SunjoKia EverAfter",
+    subtitle: "Your journey to meaningful love begins here.",
+    cta: { label:"Complete Your Profile →", bg:"#C85A1A" },
+  },
+
+  "email-verification": {
+    type: "email-verification",
+    badge: { label:"EMAIL VERIFICATION", bg:"rgba(14,158,152,0.12)", color:"#0E9E98", border:"rgba(14,158,152,0.35)" },
+    icon: { emoji:"✉️", bg:"rgba(14,158,152,0.12)" },
+    title: "Verify Your Email",
+    subtitle: "One quick step to secure your account.",
+    cta: { label:"Verify my email", bg:"#0E9E98" },
+  },
+
+  "password-reset": {
+    type: "password-reset",
+    badge: { label:"PASSWORD RESET", bg:"rgba(180,140,10,0.15)", color:"#c9a227", border:"rgba(180,140,10,0.35)" },
+    icon: { emoji:"🔒", bg:"rgba(180,140,10,0.15)" },
+    title: "Password Reset Code",
+    subtitle: "Use this code to reset your password.",
+    cta: { label:"Reset Password →", bg:"#C85A1A" },
+  },
+
+  "password-changed": {
+    type: "password-changed",
+    badge: { label:"SECURITY ALERT", bg:"rgba(200,40,40,0.12)", color:"#e05050", border:"rgba(200,40,40,0.35)" },
+    icon: { emoji:"🔒", bg:"rgba(46,204,113,0.1)" },
+    title: "Password Changed",
+    subtitle: "Your account password was updated successfully.",
+    cta: { label:"Secure My Account →", bg:"#1a9e5a" },
+  },
+
+  "someone-likes-you": {
+    type: "someone-likes-you",
+    badge: { label:"ACTIVITY", bg:"rgba(46,204,113,0.1)", color:"#2ecc71", border:"rgba(46,204,113,0.3)" },
+    icon: { emoji:"💚", bg:"rgba(46,204,113,0.12)" },
+    title: "Someone Likes You!",
+    subtitle: "You have received a green light.",
+    cta: { label:"View & Respond →", bg:"#1a9e5a" },
+  },
+
+  "youre-connected": {
+    type: "youre-connected",
+    badge: { label:"CONNECTION", bg:"rgba(160,80,20,0.18)", color:"#d4783a", border:"rgba(160,80,20,0.4)" },
+    icon: { emoji:"🎁", bg:"rgba(160,80,20,0.15)" },
+    titleLink: true,
+    title: "You're Connected!",
+    subtitle: "A new introduction has been made.",
+    cta: { label:"Open Chat →", bg:"#C85A1A" },
+  },
+
+  "account-flagged": {
+    type: "account-flagged",
+    badge: { label:"ACTION REQUIRED", bg:"rgba(200,40,40,0.12)", color:"#e05050", border:"rgba(200,40,40,0.35)" },
+    icon: { emoji:"🚩", bg:"rgba(200,40,40,0.12)" },
+    title: "Account Flagged",
+    subtitle: "Your profile requires your attention.",
+    cta: { label:"Update My Profile →", bg:"#c0392b" },
+  },
+
+  "profile-restored": {
+    type: "profile-restored",
+    badge: { label:"GOOD NEWS", bg:"rgba(46,204,113,0.12)", color:"#2ecc71", border:"rgba(46,204,113,0.35)" },
+    icon: { emoji:"✅", bg:"rgba(46,204,113,0.12)" },
+    title: "Profile Restored",
+    subtitle: "Your account has been cleared.",
+    cta: { label:"Go to My Profile →", bg:"#1a9e5a" },
+  },
+
+  // ── NEW ──────────────────────────────────────────────────────
+
+  "team-update": {
+    type: "team-update",
+    badge: { label:"ANNOUNCEMENT", bg:"rgba(14,158,152,0.12)", color:"#0E9E98", border:"rgba(14,158,152,0.35)" },
+    icon: {  emoji:"📣", bg:"rgba(14,158,152,0.1)" },
+    title: "An Update from Our Team",
+    subtitle: "SunjoKia EverAfter · Platform Update",
+    cta: { label:"Explore New Members →", bg:"#0E9E98" },
+  },
+
+  "new-application": {
+    type: "new-application",
+    badge: { label:"ADMIN NOTIFICATION", bg:"rgba(200,90,26,0.12)", color:"#E07040", border:"rgba(200,90,26,0.35)" },
+    icon: {  emoji:"📋", bg:"rgba(200,90,26,0.1)" },
+    title: "New Application Received",
+    subtitle: "A member has submitted their profile for vetting.",
+    cta: { label:"Review Application →", bg:"#C85A1A" },
+  },
+};
+
+
+// ═══════════════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════════════
+const DATA = {
+
+  "new-member": {
+    member: { name:"Adaeze Okafor", code:"5108", location:"Lagos, Nigeria", status:"Onboarding" },
+    details: [
+      { label:"Joined",          value:"Apr 17, 2026 · 9:41 AM" },
+      { label:"Gender",          value:"Female" },
+      { label:"Contact Pref",    value:"Telegram" },
+      { label:"Referral Source", value:"Instagram" },
+    ],
+    bodyText: "They have started the onboarding process and their profile is not yet submitted for review.",
+    infoBox:  "No action needed yet — you will be notified once they submit their profile for vetting.",
+    ctaHref:  "https://admin.sunjokia.com/members/5108",
+  },
+
+  "new-connection": {
+    member1: { name:"Adaeze O." },
+    member2: { name:"Hassan A." },
+    details: [
+      { label:"Connected",  value:"Apr 17, 2026 · 11:22 AM" },
+      { label:"Stage",      value:"Discovery Chat" },
+      { label:"Matchmaker", value:"folaharley7" },
+    ],
+    bodyText: "Both members have been introduced and can now chat. Monitor their progress in the Signals & Connections section.",
+    infoBox:  "",
+    ctaHref:  "https://admin.sunjokia.com/connections/0082",
+  },
+
+  "welcome": {
+    firstName: "Adaeze",
+    bodyText:  "we are so glad you're here. SunjoKia EverAfter is a human-led matchmaking platform built for serious, marriage-minded individuals ready to find a partner who truly complements them.",
+    steps: [
+      { icon:"👤", title:"Complete your profile",  desc:"Add photos, fill in your background, and set your preferences." },
+      { icon:"⏳", title:"Wait for vetting",        desc:"Our team will review your profile within 48 hours." },
+      { icon:"💬", title:"Get introduced",          desc:"Your matchmaker will curate your first introduction." },
+    ],
+    stepNote: "Complete your profile to move faster through the vetting process.",
+    ctaHref:  "https://sunjokia-ever-after.com/onboarding",
+  },
+
+  "email-verification": {
+    firstName:    "Adaeze",
+    bodyText:     "thank you for joining SunjoKia EverAfter. Please verify your email address to activate your account and begin your journey to finding a life partner",
+    ctaHref:      "https://sunjokia-ever-after.com/verify?token=abc123",
+    fallbackNote: "If the button above does not work, copy and paste this link into your browser:",
+    fallbackLink: "https://sunjokia-ever-after.com/",
+    expiryNote:   "This link expires in 24 hours. If you did not create an account with us, you can safely ignore this email.",
+  },
+
+  "password-reset": {
+    firstName:  "Adaeze",
+    bodyText:   "we received a request to reset the password for your account. Enter the code below in the app to continue.",
+    otpDigits:  ["3","9","1","8","4","7"],
+    details: [
+      { label:"Requested",  value:"Apr 17, 2026 · 9:41 AM" },
+      { label:"Expires in", value:"10 minutes" },
+      { label:"IP Address", value:"197.211.58.4 (Lagos, NG)" },
+    ],
+    warnText: "If you did not request a password reset, please change your password immediately and contact our support team.",
+    ctaHref:  "https://sunjokia-ever-after.com/reset",
+  },
+
+  "password-changed": {
+    firstName: "Adaeze",
+    bodyText:  "your SunjoKia EverAfter account password was successfully changed.",
+    details: [
+      { label:"Changed",  value:"Apr 17, 2026 · 10:15 AM" },
+      { label:"Device",   value:"iPhone 15 Pro" },
+      { label:"Location", value:"Lagos, Nigeria" },
+    ],
+    warnText: "If you did not make this change, please contact us immediately at support@sunjokiaeverafter.com — your account may be compromised.",
+    ctaHref:  "https://sunjokia-ever-after.com/security",
+  },
+
+  "someone-likes-you": {
+    recipientName:  "Hassan",
+    senderName:     "Adaeze Okafor",
+    senderCode:     "5108",
+    senderLocation: "Lagos, Nigeria",
+    bodyText:  "great news — one of your connections has expressed interest in you by sending you a green light. 💚",
+    bodyText2: "Log into the app to view their profile and send your response. If you also send them a green light, a connection will be formed and your matchmaker will be notified.",
+    tipText:   "Mutual green lights form a Connection — the start of your introduction journey.",
+    ctaHref:   "https://sunjokia-ever-after.com/signals",
+  },
+
+  "youre-connected": {
+    recipientName: "Hassan",
+    member1: { name:"Adaeze O." },
+    member2: { name:"Hassan A." },
+    bodyText:  "you and Adaeze have both expressed interest — congratulations on your new connection! Your matchmaker has been notified and will reach out soon.",
+    details: [
+      { label:"Connected",       value:"Apr 17, 2026" },
+      { label:"Stage",           value:"Discovery Chat" },
+      { label:"Chat open for",   value:"5 days" },
+      { label:"Your Matchmaker", value:"folaharley7" },
+    ],
+    bodyText2: "You can now message each other inside the app. Take your time, be genuine, and enjoy the process. We are rooting for you. 🙌",
+    ctaHref:   "https://sunjokia-ever-after.com/chat",
+  },
+
+  "account-flagged": {
+    firstName: "Adaeze",
+    flagBoxLines: [
+      "🚩 Your profile is currently <strong>not visible</strong> in discovery. Please review the information below and take action.",
+    ],
+    details: [
+      { label:"Flagged On",  value:"Apr 17, 2026" },
+      { label:"Reason",      value:"Profile information inconsistency" },
+      { label:"Status",      value:"Under Review" },
+      { label:"Reviewed By", value:"Admin Team" },
+    ],
+    bodyText:     "Please log in and update your profile information to address the issue. Once reviewed and cleared, your profile will be restored.",
+    contactEmail: "support@sunjokiaeverafter.com",
+    ctaHref:      "https://sunjokia-ever-after.com/profile/edit",
+  },
+
+  "profile-restored": {
+    firstName: "Adaeze",
+    bodyText:  "great news — our team has completed the review of your profile and all issues have been resolved. Your profile is now visible in discovery again.",
+    restoredCard: {
+      emoji: "🎉",
+      title: "You're back in discovery!",
+      desc:  "Members can now find and interact with your profile.",
+    },
+    details: [
+      { label:"Cleared On",  value:"Apr 17, 2026" },
+      { label:"Reviewed By", value:"Admin Team" },
+      { label:"Status",      value:"Active & Visible" },
+    ],
+    bodyText2:    "We appreciate your patience during the review process. If you have any questions, please don't hesitate to reach out.",
+    contactEmail: "support@sunjokiaeverafter.com",
+    ctaHref:      "https://sunjokia-ever-after.com/profile",
+  },
+
+  // ── NEW DATA ─────────────────────────────────────────────────
+
+  // team-update
+  // CONTROL: firstName, bodyText, quoteCard{flag,text},
+  //          bodyText2, bodyText3, ctaHref
+  "team-update": {
+    firstName: "Adaeze",
+    bodyText:  "we have an exciting update to share with you.",
+    quoteCard: {
+      flag: "🏳️",
+      text: "\"New profiles added this week — keep exploring!\"",
+    },
+    bodyText2: "We've added over 40 new verified members across Lagos, London, and Houston this week. Log in to see if any of them match your preferences.",
+    bodyText3: "As always, our matchmakers are here to curate the best introductions for you. If you have updated your preferences recently, they will factor that in.",
+    ctaHref:   "https://sunjokia-ever-after.com/members",
+  },
+
+  // new-application
+  // CONTROL: bodyText, applicant{name,code,gender,age,location,avatarUrl,coverUrl},
+  //          tags[], details[], photosLabel, photos[], infoBox, ctaHref
+  //
+  // photos[] — pass any number of URLs. Grid auto-adapts up to 6 images.
+  "new-application": {
+    bodyText: "A new profile has been submitted and is awaiting your review in the vetting queue. Here are the applicant's basic details:",
+    applicant: {
+      name:      "Chidinma Okafor",
+      code:      "5109",
+      gender:    "Female",
+      age:       "27",
+      location:  "Lagos, Nigeria",
+      avatarUrl: "/public/assets/user_main.png",
+      coverUrl:  "/public/assets/user_main.png",
+    },
+    tags: [
+      { label:"Telegram",        cls:"ec-tag-teal"  },
+      { label:"Awaiting Review", cls:"ec-tag-amber" },
+      { label:"Unpaid",          cls:"ec-tag-red"   },
+    ],
+    details: [
+      { label:"Full Name",           value:"Chidinma Okafor" },
+      { label:"Profile Number",      value:"#5109" },
+      { label:"Gender",              value:"Female" },
+      { label:"Age",                 value:"27 years" },
+      { label:"Location",            value:"Lagos, Nigeria" },
+      { label:"Tribe / Ethnicity",   value:"Igbo" },
+      { label:"Religion",            value:"Christianity" },
+      { label:"Education",           value:"BSc Computer Science" },
+      { label:"Occupation",          value:"Software Engineer" },
+      { label:"Marital Status",      value:"Never married" },
+      { label:"Contact Preference",  value:"Telegram",          valCls:"teal"  },
+      { label:"Relationship Goal",   value:"Marriage & Family", valCls:"amber" },
+      { label:"Submitted",           value:"Apr 17, 2026 · 2:34 PM" },
+    ],
+    photosLabel: "PHOTOS SUBMITTED",
+    // Add or remove photo URLs — the grid adapts automatically
+    photos: [
+      "/public/assets/submitted.png",
+      "/public/assets/submitted.png",
+      "/public/assets/submitted.png",
+    ],
+    infoBox: "This applicant is in the vetting queue. Review their full profile in the admin panel before approving or rejecting.",
+    ctaHref: "https://admin.sunjokia.com/applications/5109",
+  },
+};
+
+
+// ═══════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════
+let current = "new-member";
+
+function sw(el) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  current = el.dataset.v;
+  render();
+}
+
+function hdr(v) {
+  return `<div class="ec-header">
+    <div style="margin-bottom:8px;">
+      <img src="/public/assets/template_logo.svg" style="height:60px;" />
+    </div>
+    <span class="ec-badge" style="background:${v.badge.bg};color:${v.badge.color};border:1px solid ${v.badge.border};">${v.badge.label}</span>
+  </div>`;
+}
+
+function iconBlock(v) {
+  // Prefer image icon, fall back to emoji
+  const iconInner = v.icon && v.icon.img
+    ? `<img src="${v.icon.img}" onerror="this.style.display='none';this.parentNode.innerHTML='${v.icon.emoji||'📄'}';" />`
+    : (v.icon ? v.icon.emoji : "");
+
+  const title = v.titleLink
+    ? `<div style="text-align:center;margin-bottom:7px;"><span class="ec-title-link">${v.title}</span></div>`
+    : `<div class="ec-title">${v.title}</div>`;
+
+  const iconBg = v.icon ? v.icon.bg : "rgba(255,255,255,0.06)";
+
+  return `<div class="ec-icon-wrap">
+    <div class="ec-icon" style="background:${iconBg};">${iconInner}</div>
+  </div>
+  ${title}
+  <div class="ec-subtitle">${v.subtitle}</div>`;
+}
+
+function detailRows(rows) {
+  if (!rows || !rows.length) return "";
+  return `<div class="ec-details">${rows.map(r => {
+    const cls = r.valCls ? ` ${r.valCls}` : "";
+    return `<div class="ec-detail-row">
+      <span class="ec-detail-key">${r.label}</span>
+      <span class="ec-detail-val${cls}">${r.value}</span>
+    </div>`;
+  }).join("")}</div>`;
+}
+
+function photoGrid(photos) {
+  if (!photos || !photos.length) return "";
+  const n = Math.min(photos.length, 6);
+  const cells = photos.slice(0, n).map(src =>
+    `<div class="ec-photo-cell">
+       <img src="${src}" onerror="this.parentNode.style.background='rgba(255,255,255,0.06)';" />
+     </div>`
+  ).join("");
+  return `<div class="ec-photos-grid count-${n}">${cells}</div>`;
+}
+
+function ftr() {
+  return `<div class="ec-footer">
+    <div class="ec-footer-brand">SunjoKia EverAfter · Matchmaking Platform</div>
+    <div class="ec-footer-links"><a href="#">Unsubscribe</a><a href="#">Privacy Policy</a><a href="#">Help</a></div>
+    <div class="ec-footer-copy">© 2026 SunjoKia EverAfter. All rights reserved.</div>
+  </div>`;
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════════
+function render() {
+  const v = VARIANTS[current];
+  const d = DATA[current];
+  let body = "";
+
+  if (v.type === "admin-single") {
+    body = `
+      ${iconBlock(v)}
+      <div class="ec-profile">
+        <div class="ec-avatar">👤</div>
+        <div>
+          <div class="ec-member-name">${d.member.name}</div>
+          <div class="ec-member-meta">#${d.member.code} · ${d.member.location}</div>
+          ${d.member.status && v.status ? `<span class="ec-status" style="background:${v.status.bg};color:${v.status.color};">${d.member.status}</span>` : ""}
+        </div>
+      </div>
+      ${detailRows(d.details)}
+      ${d.bodyText ? `<p class="ec-body-text">${d.bodyText}</p>` : ""}
+      ${d.infoBox  ? `<div class="ec-info-box"><span>ℹ️</span><span>${d.infoBox}</span></div>` : ""}
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "admin-mutual") {
+    body = `
+      ${iconBlock(v)}
+      <div class="ec-connection-card">
+        <div class="ec-connection-label">Mutual Green Light</div>
+        <div class="ec-connection-row">
+          <div class="ec-conn-person"><div class="ec-conn-avatar">👤</div><div class="ec-conn-name">${d.member1?.name||""}</div></div>
+          <div class="ec-conn-heart">💚</div>
+          <div class="ec-conn-person"><div class="ec-conn-avatar">👤</div><div class="ec-conn-name">${d.member2?.name||""}</div></div>
+        </div>
+      </div>
+      ${detailRows(d.details)}
+      ${d.bodyText ? `<p class="ec-body-text">${d.bodyText}</p>` : ""}
+      ${d.infoBox  ? `<div class="ec-info-box"><span>ℹ️</span><span>${d.infoBox}</span></div>` : ""}
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "welcome") {
+    const steps = (d.steps||[]).map(s => `
+      <div class="ec-step">
+        <div class="ec-step-icon">${s.icon}</div>
+        <div><div class="ec-step-title">${s.title}</div><div class="ec-step-desc">${s.desc}</div></div>
+      </div>`).join("");
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.firstName}</strong>, ${d.bodyText}</p>
+      <div class="ec-steps-label">What happens next</div>
+      ${steps}
+      ${d.stepNote ? `<div class="ec-step-note">💡 ${d.stepNote}</div>` : ""}
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "email-verification") {
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.firstName}</strong>, ${d.bodyText}</p>
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};margin-bottom:18px;">${v.cta.label}</a>
+      <p class="ec-body-text" style="margin-top:16px;">${d.fallbackNote}</p>
+      <p class="ec-link">${d.fallbackLink}</p>
+      <div class="ec-info-box"><span>ℹ️</span><span>${d.expiryNote}</span></div>`;
+  }
+
+  else if (v.type === "password-reset") {
+    const digits = (d.otpDigits||[]).map(n => `<div class="ec-otp-digit">${n}</div>`).join("");
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.firstName}</strong>, ${d.bodyText}</p>
+      <div class="ec-otp">${digits}</div>
+      ${detailRows(d.details)}
+      <div class="ec-warn-box"><span>⚠️</span><span>${d.warnText}</span></div>
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "password-changed") {
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.firstName}</strong>, ${d.bodyText}</p>
+      ${detailRows(d.details)}
+      <div class="ec-warn-box"><span>🚨</span><span>${d.warnText}</span></div>
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "someone-likes-you") {
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.recipientName}</strong>, ${d.bodyText}</p>
+      <div class="ec-profile">
+        <div class="ec-avatar">👤</div>
+        <div>
+          <div class="ec-member-name">${d.senderName}</div>
+          <div class="ec-member-meta">#${d.senderCode} · ${d.senderLocation}</div>
+          <div class="ec-green-light">Sent you a Green Light 💚</div>
+        </div>
+      </div>
+      <p class="ec-body-text">${d.bodyText2}</p>
+      <div class="ec-tip-box"><span>💡</span><span>${d.tipText}</span></div>
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "youre-connected") {
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.recipientName}</strong>, ${d.bodyText}</p>
+      <div class="ec-connection-card">
+        <div class="ec-connection-label">Your New Connection</div>
+        <div class="ec-connection-row">
+          <div class="ec-conn-person"><div class="ec-conn-avatar">👤</div><div class="ec-conn-name">${d.member1?.name||""}</div></div>
+          <div class="ec-conn-heart">💚</div>
+          <div class="ec-conn-person"><div class="ec-conn-avatar">👤</div><div class="ec-conn-name">${d.member2?.name||""}</div></div>
+        </div>
+      </div>
+      ${detailRows(d.details)}
+      <p class="ec-body-text">${d.bodyText2}</p>
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "account-flagged") {
+    const flagLines = (d.flagBoxLines||[]).map(l => `<p style="margin-bottom:6px;">${l}</p>`).join("");
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.firstName}</strong>, your SunjoKia EverAfter profile has been flagged by our team for review. Your profile is temporarily hidden from discovery until this is resolved.</p>
+      <div class="ec-flag-box">${flagLines}</div>
+      ${detailRows(d.details)}
+      <p class="ec-body-text">${d.bodyText}</p>
+      ${d.contactEmail ? `<div class="ec-contact">Questions? Contact us at <a href="mailto:${d.contactEmail}">${d.contactEmail}</a></div>` : ""}
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};margin-top:16px;">${v.cta.label}</a>`;
+  }
+
+  else if (v.type === "profile-restored") {
+    const rc = d.restoredCard || {};
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.firstName}</strong>, ${d.bodyText}</p>
+      <div class="ec-restored-card">
+        <div class="ec-rc-emoji">${rc.emoji || "🎉"}</div>
+        <div class="ec-rc-title">${rc.title || ""}</div>
+        <div class="ec-rc-desc">${rc.desc || ""}</div>
+      </div>
+      ${detailRows(d.details)}
+      ${d.bodyText2 ? `<p class="ec-body-text">${d.bodyText2}</p>` : ""}
+      ${d.contactEmail ? `<div class="ec-contact" style="margin-bottom:16px;">Questions? Contact us at <a href="mailto:${d.contactEmail}">${d.contactEmail}</a></div>` : ""}
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  // ── team-update ─────────────────────────────────────────────
+  else if (v.type === "team-update") {
+    const qc = d.quoteCard || {};
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">Hi <strong>${d.firstName}</strong>, ${d.bodyText}</p>
+      ${qc.text ? `<div class="ec-quote-card">
+        <span class="ec-qc-flag">${qc.flag || "📣"}</span>
+        <span class="ec-qc-text">${qc.text}</span>
+      </div>` : ""}
+      ${d.bodyText2 ? `<p class="ec-body-text">${d.bodyText2}</p>` : ""}
+      ${d.bodyText3 ? `<p class="ec-body-text">${d.bodyText3}</p>` : ""}
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  // ── new-application ─────────────────────────────────────────
+  else if (v.type === "new-application") {
+    const ap = d.applicant || {};
+    const tags = (d.tags||[]).map(t => `<span class="ec-tag ${t.cls}">${t.label}</span>`).join("");
+
+    const coverContent = ap.coverUrl
+      ? `<img class="cover-img" src="${ap.coverUrl}" onerror="this.style.display='none';" />`
+      : "";
+
+    const avatarContent = ap.avatarUrl
+      ? `<img src="${ap.avatarUrl}" onerror="this.style.display='none';this.parentNode.innerHTML='👤';" />`
+      : "👤";
+
+    body = `
+      ${iconBlock(v)}
+      <p class="ec-body-text">${d.bodyText}</p>
+
+      <div class="ec-applicant-card">
+        <div class="ec-app-cover">
+          ${coverContent}
+          <div class="ec-app-avatar-wrap">
+            <div class="ec-app-avatar">${avatarContent}</div>
+          </div>
+        </div>
+        <div class="ec-app-info">
+          <div class="ec-app-name">${ap.name}</div>
+          <div class="ec-app-meta">#${ap.code} · ${ap.gender}, ${ap.age} · ${ap.location}</div>
+          <div class="ec-app-tags">${tags}</div>
+        </div>
+      </div>
+
+      ${detailRows(d.details)}
+
+      ${d.photosLabel ? `<div class="ec-photos-label">${d.photosLabel}</div>` : ""}
+      ${photoGrid(d.photos)}
+
+      ${d.infoBox ? `<div class="ec-info-box"><span>ℹ️</span><span>${d.infoBox}</span></div>` : ""}
+      <a href="${d.ctaHref}" class="ec-cta" style="background:${v.cta.bg};">${v.cta.label}</a>`;
+  }
+
+  document.getElementById("out").innerHTML = `
+    <div class="email-card">${hdr(v)}<div class="ec-body">${body}</div>${ftr()}</div>`;
+}
+
+render();
+</script>
+</body>
+</html>
